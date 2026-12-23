@@ -192,7 +192,7 @@ z_vertex_CGNS = np.zeros(dim_x * dim_y)
 front_CGNS = np.zeros(((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2), 5))
 index_R = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
 index_L = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
-dc_to_c = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
+d_ctc = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
                    
 # Partie centre cellule et vertex
 for i in range(dim_x):
@@ -240,15 +240,19 @@ for i in range(dim_x - 2):
         index_L[i + j * (dim_x - 2) + dec] = i + j * (dim_x - 1)
         index_R[i + j * (dim_x - 2) + dec] = i + 1 + j * (dim_x - 1)
 
+for i in range(len(d_ctc)):
+    i_L = int(index_L[i])
+    i_R = int(index_R[i])
+
+    d_ctc[i] = math.sqrt((x_cell_CGNS[i_L] - x_cell_CGNS[i_R])**2 + (y_cell_CGNS[i_L] - y_cell_CGNS[i_R])**2)
 
 # Calcul frontière aux limites (Faire partie périodique)
-
 front_peri_CGNS = np.zeros((dim_x - 1 + dim_y - 1, 5))
 index_peri_R = np.zeros(dim_x - 1 + dim_y - 1)
 index_peri_L = np.zeros(dim_x - 1 + dim_y - 1)
-d_c_to_c_peri = np.zeros(dim_x - 1 + dim_y - 1)
+d_ctc_peri = np.zeros(dim_x - 1 + dim_y - 1)
 
-# Calcul frontière inlet
+# Calcul frontière périodique gauche-droite
 for j in range(dim_y - 1):
     x_front = x_vertex[0,j + 1] - x_vertex[0,j]
     y_front = y_vertex[0,j + 1] - y_vertex[0,j]
@@ -267,8 +271,9 @@ for j in range(dim_y - 1):
     index_peri_L[j] = j * (dim_x - 1)
     index_peri_R[j] = (j + 1) * (dim_x - 1) - 1
 
+    d_ctc_peri[j] = (A_cell_CGNS[int(j * (dim_x - 1))] + A_cell_CGNS[int((j + 1) * (dim_x - 1) - 1)]) / front_peri_CGNS[j,0]
 
-# Calcul frontière mur
+# Calcul frontière périodique haut-bas
 for i in range(dim_x - 1):
     x_front = x_vertex[i + 1,0] - x_vertex[i,0]
     y_front = y_vertex[i + 1,0] - y_vertex[i,0]
@@ -288,9 +293,12 @@ for i in range(dim_x - 1):
     index_peri_L[i + dim_y - 1] = i 
     index_peri_R[i + dim_y - 1] = i + (dim_y - 2) * (dim_x - 1)
 
+    d_ctc_peri[i + dim_y - 1] = (A_cell_CGNS[int(i)] + A_cell_CGNS[int(i + (dim_y - 2) * (dim_x - 1))]) / front_peri_CGNS[i + dim_y - 1,0]
+
 index_R = np.append(index_R, index_peri_R)
 index_L = np.append(index_L, index_peri_L)
 front_CGNS = np.vstack((front_CGNS, front_peri_CGNS))
+d_ctc = np.append(d_ctc, d_ctc_peri)
 
 front_limite = np.array([])
 type_front = np.array([])
@@ -330,6 +338,7 @@ with h5py.File("Maillage_grille_inf.h5", "w") as f:
     f.create_dataset("front", data=front_CGNS)
     f.create_dataset("index_L", data=index_L, dtype="int32")
     f.create_dataset("index_R", data=index_R, dtype="int32")
+    f.create_dataset("d_ctc", data=d_ctc, dtype="float64")
 
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")

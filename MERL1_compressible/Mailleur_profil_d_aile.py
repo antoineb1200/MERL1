@@ -896,6 +896,11 @@ nc = np.array([len(A_cell_CGNS)])
 nf = np.array([dim])
 nf_lim = np.array([dim_limite])
 
+d_ctc = np.zeros(dim)
+
+for i in range(dim):
+    d_ctc[i] = math.sqrt((x_cell_CGNS[int(index_R[i])] - x_cell_CGNS[int(index_L[i])])**2 + (y_cell_CGNS[int(index_R[i])] - y_cell_CGNS[int(index_L[i])])**2)
+
 print("Info maillage : ")
 print("Nombre de cellules = ",nc[0])
 print("Nombre de frontières = ",nf[0])
@@ -926,6 +931,7 @@ with h5py.File("Maillage_profil_d_aile_compressible.h5", "w") as f:
     f.create_dataset("front", data=front_CGNS)
     f.create_dataset("index_L", data=index_L, dtype="int32")
     f.create_dataset("index_R", data=index_R, dtype="int32")
+    f.create_dataset("d_ctc", data=d_ctc, dtype="float64")
 
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")

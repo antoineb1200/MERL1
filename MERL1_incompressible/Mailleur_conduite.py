@@ -333,6 +333,13 @@ dim_limite, _ = front_limite.shape
 
 distance_wall = np.zeros(nc)
 
+d_ctc = np.zeros(dim)
+for i in range(dim):
+    i_L = int(index_L[i])
+    i_R = int(index_R[i])
+
+    d_ctc[i] = math.sqrt((x_cell_CGNS[i_L] - x_cell_CGNS[i_R])**2 + (y_cell_CGNS[i_L] - y_cell_CGNS[i_R])**2)
+
 with h5py.File("Maillage_conduite.h5", "w") as f:
     # groupe
     m = f.create_group("mesh")
@@ -352,12 +359,12 @@ with h5py.File("Maillage_conduite.h5", "w") as f:
     m.create_dataset("nf", data=dim, dtype="int32")
     m.create_dataset("nf_lim", data=dim_limite, dtype="int32")
 
-
     # sous-groupe pour les frontières
     f = m.create_group("frontiere")
     f.create_dataset("front", data=front_CGNS)
     f.create_dataset("index_L", data=index_L, dtype="int32")
     f.create_dataset("index_R", data=index_R, dtype="int32")
+    f.create_dataset("d_ctc", data=d_ctc, dtype="float64")
 
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")
