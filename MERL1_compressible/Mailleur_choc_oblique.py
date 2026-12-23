@@ -330,14 +330,16 @@ for i in range(dim_y - 1):
 dim, _ = front_CGNS.shape
 dim_limite, _ = front_limite.shape
 
-d_ctc = np.zeros(dim)
+d_ctc = np.zeros((dim, 3))
 for i in range(dim):
     i_L = int(index_L[i])
     i_R = int(index_R[i])
 
-    d_ctc[i] = math.sqrt((x_cell[i_L] - x_cell[i_R])**2 + (y_cell[i_L] - y_cell[i_R])**2)
+    d_ctc[i, 0] = x_cell[i_R] - x_cell[i_L]
+    d_ctc[i, 1] = y_cell[i_R] - y_cell[i_L]
+    d_ctc[i, 2] = z_cell[i_R] - z_cell[i_L]
 
-nc = np.array([dim_x - 1 * dim_y - 1])
+nc = np.array([(dim_x - 1) * (dim_y - 1)])
 nf = np.array([dim])
 nf_lim = np.array([dim_limite])
 
@@ -380,8 +382,12 @@ for i in range(len(type_front)):
     if type_front[i] == "outlet":
         type_front_int[i] = 5
 
+print("Info maillage : ")
+print("Nombre de cellules = ",nc[0])
+print("Nombre de frontières = ",nf[0])
+print("Nombre de frontières limites = ",nf_lim[0])
 
-with h5py.File("Maillagechoc_oblique.h5", "w") as f:
+with h5py.File("Maillage_choc_oblique_15_deg.h5", "w") as f:
     # groupe
     m = f.create_group("mesh")
 

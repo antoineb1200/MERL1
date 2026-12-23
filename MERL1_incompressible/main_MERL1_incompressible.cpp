@@ -3,6 +3,7 @@
 #include "Calcul_flux.h"
 #include "Calcul_matrice.h"
 #include "Turbulence.h"
+#include "Limiteur.h"
 #include "Integration_temporelle.h"
 
 #include <cstdio>
@@ -30,6 +31,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
     const int32_t equation = *S.equation;
     const int32_t schem_conv = *S.schem_conv;
+    const int32_t limiteur = *S.limiteur;
     const int32_t turbulence = *S.turbulence;
     const int32_t int_temp = *S.int_temp;
     const int32_t pression = *S.pression;
@@ -42,6 +44,11 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     int freq_ite = *S.freq_ite;
 
     Res_vect res_v = {0,0,0,0,0};
+    double u_inf = m.front_lim.dict_limite.U_in[0];
+    double v_inf = m.front_lim.dict_limite.U_in[1];
+    double w_inf = m.front_lim.dict_limite.U_in[2];
+    double V_inf = std::sqrt(u_inf*u_inf + v_inf*v_inf + w_inf*w_inf);
+    Vect U_ref = {V_inf, V_inf, V_inf};
 
     bool calcul_res = false;
     Vect Flux_f = {0,0,0};
@@ -61,9 +68,9 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             F.dU_dt.w[i] = 0.0;
             F.Turb.nut_dt[i] = 0.0;
         }
+        calcul_gradient(&F.grad_P, &F.P, &m);
         if(turbulence == 1)
         {
-            calcul_gradient(&F.grad_P, &F.P, &m);
             calcul_gradient_nut(F.Turb.grad_nut, F.Turb.nut, &m);
             Calcul_SA_source_term(F.grad_P, F.Turb.nut_dt, F.Turb.lambda_impl, m.A_cell, nc, nu, F.Turb.nut, m.d_wall, F.Turb.grad_nut);
         }
@@ -82,18 +89,45 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             double un_L = U_L[0]*n_front[0] + U_L[1]*n_front[1] + U_L[2]*n_front[2];
             double un_R = U_R[0]*n_front[0] + U_R[1]*n_front[1] + U_R[2]*n_front[2];
 
-            if(schem_conv == 0)
+            if(limiteur == 1) 
             {
-                Flux_f = Rhusanov(U_L, U_R, n_front);
+                Grad grad_P_L = {{{F.grad_P.u[3*iL], F.grad_P.u[3*iL + 1], F.grad_P.u[3*iL + 2]},
+                                 {F.grad_P.v[3*iL], F.grad_P.v[3*iL + 1], F.grad_P.v[3*iL + 2]},
+                                 {F.grad_P.w[3*iL], F.grad_P.w[3*iL + 1], F.grad_P.w[3*iL + 2]},
+                                 {0,0,0}}};
+
+                Grad grad_P_R = {{{F.grad_P.u[3*iR], F.grad_P.u[3*iR + 1], F.grad_P.u[3*iR + 2]},
+                                 {F.grad_P.v[3*iR], F.grad_P.v[3*iR + 1], F.grad_P.v[3*iR + 2]},
+                                 {F.grad_P.w[3*iR], F.grad_P.w[3*iR + 1], F.grad_P.w[3*iR + 2]},
+                                 {0,0,0}}};
+
+                Vect ctc = {m.front_CGNS.d_ctc[3*i], m.front_CGNS.d_ctc[3*i + 1], m.front_CGNS.d_ctc[3*i + 2]};
+                double alpha = m.front_CGNS.front_tab[5*i + 4];
+
+                van_Albada_lisse(U_L, U_R, grad_P_L, grad_P_R, ctc, alpha, 1.E-3, U_ref);
             }
-            if(schem_conv == 1)
+            if(limiteur == 2) 
             {
-                Flux_f = Roe(U_L, U_R, n_front);
+                Grad grad_P_L = {{{F.grad_P.u[3*iL], F.grad_P.u[3*iL + 1], F.grad_P.u[3*iL + 2]},
+                                 {F.grad_P.v[3*iL], F.grad_P.v[3*iL + 1], F.grad_P.v[3*iL + 2]},
+                                 {F.grad_P.w[3*iL], F.grad_P.w[3*iL + 1], F.grad_P.w[3*iL + 2]},
+                                 {0,0,0}}};
+
+                Grad grad_P_R = {{{F.grad_P.u[3*iR], F.grad_P.u[3*iR + 1], F.grad_P.u[3*iR + 2]},
+                                 {F.grad_P.v[3*iR], F.grad_P.v[3*iR + 1], F.grad_P.v[3*iR + 2]},
+                                 {F.grad_P.w[3*iR], F.grad_P.w[3*iR + 1], F.grad_P.w[3*iR + 2]},
+                                 {0,0,0}}};
+
+                Vect ctc = {m.front_CGNS.d_ctc[3*i], m.front_CGNS.d_ctc[3*i + 1], m.front_CGNS.d_ctc[3*i + 2]};
+                double alpha = m.front_CGNS.front_tab[5*i + 4];
+
+                van_Leer_lisse(U_L, U_R, grad_P_L, grad_P_R, ctc, alpha, 1.E-8, U_ref);
             }
-            if(schem_conv == 2)
-            {
-                Flux_f = Godunov(U_L, U_R, n_front);
-            }
+
+            if(schem_conv == 0) Flux_f = Upwind(U_L, U_R, n_front);
+            if(schem_conv == 1) Flux_f = Rhusanov(U_L, U_R, n_front);
+            if(schem_conv == 2) Flux_f = Roe(U_L, U_R, n_front);
+            if(schem_conv == 3) Flux_f = Godunov(U_L, U_R, n_front);
 
             F.CFL.conv_tab[iL] += std::abs(un_L) * L;
             F.CFL.conv_tab[iR] += std::abs(un_R) * L;
@@ -103,9 +137,9 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
                 Vect U_L = {F.P.u[iL], F.P.v[iL], F.P.w[iL]};
                 Vect U_R = {F.P.u[iR], F.P.v[iR], F.P.w[iR]};
                 
-                double dx = m.Coo_cell.x_Coo[iR] - m.Coo_cell.x_Coo[iL];
-                double dy = m.Coo_cell.y_Coo[iR] - m.Coo_cell.y_Coo[iL];
-                double dz = m.Coo_cell.z_Coo[iR] - m.Coo_cell.z_Coo[iL];
+                double dx = m.front_CGNS.d_ctc[3*i];
+                double dy = m.front_CGNS.d_ctc[3*i + 1];
+                double dz = m.front_CGNS.d_ctc[3*i + 2];
 
                 double d = std::sqrt(dx*dx + dy*dy + dz*dz);
 
@@ -158,18 +192,10 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
             double d_lim = m.front_lim.d_limite[i];
 
-            if(schem_conv == 0)
-            {
-                Flux_f = Rhusanov(U_lim, U_g, n_front);
-            }
-            if(schem_conv == 1)
-            {
-                Flux_f = Roe(U_lim, U_g, n_front);
-            }
-            if(schem_conv == 2)
-            {
-                Flux_f = Godunov(U_lim, U_g, n_front);
-            }
+            if(schem_conv == 0) Flux_f = Upwind(U_lim, U_g, n_front);
+            if(schem_conv == 1) Flux_f = Rhusanov(U_lim, U_g, n_front);
+            if(schem_conv == 2) Flux_f = Roe(U_lim, U_g, n_front);
+            if(schem_conv == 3) Flux_f = Godunov(U_lim, U_g, n_front);
 
             F.CFL.conv_tab[i_lim] += std::abs(un_lim) * L;
 
@@ -223,14 +249,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             calcul_res = true;
         }
 
-        if(int_temp == 0)
-        {
-            Euler_explicite_global(F.dU_dt, F.P_star, F.P, nc, F.CFL.conv_tab, F.CFL.diff_tab, F.CFL.dt, equation);
-        } 
-        if(int_temp == 1)
-        {
-            Euler_explicite_local(F.dU_dt, F.P_star, F.P, nc, F.CFL.conv_tab, F.CFL.diff_tab, F.CFL.dt, equation);
-        }
+        if(int_temp == 0) Euler_explicite_global(F.dU_dt, F.P_star, F.P, nc, F.CFL.conv_tab, F.CFL.diff_tab, F.CFL.dt, equation);
+        if(int_temp == 1) Euler_explicite_local(F.dU_dt, F.P_star, F.P, nc, F.CFL.conv_tab, F.CFL.diff_tab, F.CFL.dt, equation);
 
         calcul_rhs(F.mat_RHS, F.P_star, &m);
         for(int i = 0; i < nc; i ++)
@@ -238,14 +258,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             F.mat_RHS[i] /= F.CFL.dt[i];
         }
 
-        if(pression == 0)
-        {
-            res_v[3] = Jacobi(F.P.p, F.P_star.p, F.mat_RHS, &m, dS->cons);
-        }
-        if(pression == 1)
-        {
-            res_v[3] = SOR(F.P.p, F.P_star.p, F.mat_RHS, &m, dS->cons);
-        }
+        if(pression == 0) res_v[3] = Jacobi(F.P.p, F.P_star.p, F.mat_RHS, &m, dS->cons);
+        if(pression == 1) res_v[3] = SOR(F.P.p, F.P_star.p, F.mat_RHS, &m, dS->cons);
 
         calcul_gradient_pression(F.grad_P.p, F.P.p, &m);
         if(calcul_res)
@@ -295,9 +309,9 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
                 if(equation == 1)
                 {
-                    double dx = m.Coo_cell.x_Coo[iR] - m.Coo_cell.x_Coo[iL];
-                    double dy = m.Coo_cell.y_Coo[iR] - m.Coo_cell.y_Coo[iL];
-                    double dz = m.Coo_cell.z_Coo[iR] - m.Coo_cell.z_Coo[iL];
+                    double dx = m.front_CGNS.d_ctc[3*i];
+                    double dy = m.front_CGNS.d_ctc[3*i + 1];
+                    double dz = m.front_CGNS.d_ctc[3*i + 2];
 
                     double d = std::sqrt(dx*dx + dy*dy + dz*dz);
 
@@ -342,14 +356,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
                 F.Turb.nut_dt[i_lim] -= F_conv*L;
             }
-            if(int_temp == 0)
-            {
-                res_v[4] = Euler_explicite_global_SA(F.CFL.dt, F.Turb.nut, F.Turb.nut_dt, F.Turb.lambda_impl, nc, m.A_cell, calcul_res);
-            }
-            if(int_temp == 1)
-            {
-                res_v[4] = Euler_explicite_local_SA(F.CFL.dt, F.Turb.nut, F.Turb.nut_dt, F.Turb.lambda_impl, nc, m.A_cell, calcul_res);
-            }
+            if(int_temp == 0) res_v[4] = Euler_explicite_global_SA(F.CFL.dt, F.Turb.nut, F.Turb.nut_dt, F.Turb.lambda_impl, nc, m.A_cell, calcul_res);
+            if(int_temp == 1) res_v[4] = Euler_explicite_local_SA(F.CFL.dt, F.Turb.nut, F.Turb.nut_dt, F.Turb.lambda_impl, nc, m.A_cell, calcul_res);
         }
 
         if(calcul_res)
@@ -386,57 +394,29 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
     calcul_gradient(&F.grad_P, &F.P, &m);
 
-    for(int i = 0; i < nc; i ++)
-    {
-        F.vort_z[i] = F.grad_P.v[3*i] - F.grad_P.u[3*i+1];
-    }
+    for(int i = 0; i < nc; i ++) F.vort_z[i] = F.grad_P.v[3*i] - F.grad_P.u[3*i+1];
 
     printf("Parametres utilises : \n\n");
-    if(equation == 0)
-    {
-        printf("Equations d'Euler \n");
-    }
-    if(equation == 1)
-    {
-        printf("Equations de Navier-Stokes \n");
-    }
-    if(schem_conv == 0)
-    {
-        printf("Schema de Rhusanov \n");
-    }
-    if(schem_conv == 1)
-    {
-        printf("Schema de Roe \n");
-    }
-    if(schem_conv == 2)
-    {
-        printf("Schema de Godunov \n");
-    }
-    if(pression == 0)
-    {
-        printf("Calcul pression : Jacobi \n");
-    }
-    if(pression == 1)
-    {
-        printf("Calcul pression : SOR \n");
-    }
-    if(turbulence == 0)
-    {
-        printf("Aucun modele de turbulence \n");
-    }
-    if(turbulence == 1)
-    {
-        printf("Spalart-Allmaras \n");
-    }
-    if(int_temp == 0)
-    {
-        printf("Euler explicite global \n\n");
-    }
-    if(int_temp == 1)
-    {
-        printf("Euler explicit local \n\n");
-    }
+    if(equation == 0) printf("Equations d'Euler \n");
+    if(equation == 1) printf("Equations de Navier-Stokes \n");
+    
+    if(schem_conv == 0) printf("Schema de Upwind \n");
+    if(schem_conv == 1) printf("Schema de Rhusanov \n");
+    if(schem_conv == 2) printf("Schema de Roe \n");
+    if(schem_conv == 3) printf("Schema de Godunov \n");
 
+    if(limiteur == 0) printf("Aucun limiteur \n");
+    if(limiteur == 1) printf("Limiteur de van Albada \n");
+    if(limiteur == 2) printf("Limiteur de van Leer \n");
+
+    if(pression == 0) printf("Calcul pression : Jacobi \n");
+    if(pression == 1) printf("Calcul pression : SOR \n");
+
+    if(turbulence == 0) printf("Aucun modele de turbulence \n");
+    if(turbulence == 1) printf("Spalart-Allmaras \n");
+
+    if(int_temp == 0) printf("Euler explicite global \n\n");
+    if(int_temp == 1) printf("Euler explicit local \n\n");
 }
 
 }

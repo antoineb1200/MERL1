@@ -22,8 +22,8 @@ struct Coo_array {
 struct front {
     const double* front_tab;
     const int32_t* index_L;
-    const int32_t* index_R;   
-
+    const int32_t* index_R;
+    const double* d_ctc;
 };
 
 struct Dict_limite {
@@ -124,6 +124,7 @@ struct Data_Simulation {
 
     const int32_t* equation;
     const int32_t* schem_conv;
+    const int32_t* limiteur;
     const int32_t* turbulence;
     const int32_t* pression;
     const int32_t* int_temp;

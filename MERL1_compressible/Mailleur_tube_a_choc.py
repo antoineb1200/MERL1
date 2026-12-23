@@ -65,7 +65,7 @@ for i in range(Nx):
 index_L = np.zeros(Nx - 1, dtype = np.int32)
 index_R = np.zeros(Nx - 1, dtype = np.int32)
 front_CGNS = np.zeros((Nx - 1, 5))
-d_ctc = np.zeros(Nx - 1)
+d_ctc = np.zeros((Nx - 1, 3))
 
 for i in range(Nx - 1):
     index_L[i] = i
@@ -77,7 +77,7 @@ for i in range(Nx - 1):
     front_CGNS[i, 3] = 0
     front_CGNS[i, 4] = 1/2
 
-    d_ctc[i] = dx
+    d_ctc[i, 0] = dx
 
 d_wall = np.ones(Nx)*10000 # Pas de mur dans le domaine
 
@@ -90,6 +90,10 @@ index_limite = np.zeros(0, dtype = np.int32)
 type_front = np.zeros(0, dtype = np.int32)
 d_limite = np.zeros(0)
 
+print("Info maillage : ")
+print("Nombre de cellules = ",nc[0])
+print("Nombre de frontières = ",nf[0])
+print("Nombre de frontières limites = ",nf_lim[0])
 
 with h5py.File("Maillage_tube_a_choc.h5", "w") as f:
     # groupe

@@ -54,8 +54,8 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex, title):
 L = 2 * math.pi # Longueur conduite
 h = L # Hauteur conduite
 
-dx_cell_max = 0.02
-dy_cell_max = 0.02
+dx_cell_max = 0.05
+dy_cell_max = 0.05
 
 # Paramètre inflation
 prem_cell = dy_cell_max
@@ -192,7 +192,7 @@ z_vertex_CGNS = np.zeros(dim_x * dim_y)
 front_CGNS = np.zeros(((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2), 5))
 index_R = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
 index_L = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
-d_ctc = np.zeros((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2))
+d_ctc = np.zeros(((dim_x - 2)*(dim_y - 1) + (dim_x - 1)*(dim_y - 2), 3))
                    
 # Partie centre cellule et vertex
 for i in range(dim_x):
@@ -244,13 +244,15 @@ for i in range(len(d_ctc)):
     i_L = int(index_L[i])
     i_R = int(index_R[i])
 
-    d_ctc[i] = math.sqrt((x_cell_CGNS[i_L] - x_cell_CGNS[i_R])**2 + (y_cell_CGNS[i_L] - y_cell_CGNS[i_R])**2)
+    d_ctc[i, 0] = (x_cell_CGNS[i_R] - x_cell_CGNS[i_L])
+    d_ctc[i, 1] = (y_cell_CGNS[i_R] - y_cell_CGNS[i_L])
+    d_ctc[i, 2] = (z_cell_CGNS[i_R] - z_cell_CGNS[i_L])
 
 # Calcul frontière aux limites (Faire partie périodique)
 front_peri_CGNS = np.zeros((dim_x - 1 + dim_y - 1, 5))
 index_peri_R = np.zeros(dim_x - 1 + dim_y - 1)
 index_peri_L = np.zeros(dim_x - 1 + dim_y - 1)
-d_ctc_peri = np.zeros(dim_x - 1 + dim_y - 1)
+d_ctc_peri = np.zeros((dim_x - 1 + dim_y - 1, 3))
 
 # Calcul frontière inlet
 for j in range(dim_y - 1):
@@ -271,7 +273,7 @@ for j in range(dim_y - 1):
     index_peri_L[j] = j * (dim_x - 1)
     index_peri_R[j] = (j + 1) * (dim_x - 1) - 1
 
-    d_ctc_peri[j] = (A_cell_CGNS[int(j * (dim_x - 1))] + A_cell_CGNS[int((j + 1) * (dim_x - 1) - 1)]) / front_peri_CGNS[j,0]
+    d_ctc_peri[j, 1] = - (A_cell_CGNS[int(j * (dim_x - 1))] + A_cell_CGNS[int((j + 1) * (dim_x - 1) - 1)]) / front_peri_CGNS[j,0]
 
 
 # Calcul frontière mur
@@ -294,12 +296,12 @@ for i in range(dim_x - 1):
     index_peri_L[i + dim_y - 1] = i 
     index_peri_R[i + dim_y - 1] = i + (dim_y - 2) * (dim_x - 1)
 
-    d_ctc_peri[i + dim_y - 1] = (A_cell_CGNS[int(i)] + A_cell_CGNS[int(i + (dim_y - 2) * (dim_x - 1))]) / front_peri_CGNS[i + dim_y - 1,0]
+    d_ctc_peri[i + dim_y - 1, 0] = - (A_cell_CGNS[int(i)] + A_cell_CGNS[int(i + (dim_y - 2) * (dim_x - 1))]) / front_peri_CGNS[i + dim_y - 1,0]
 
 index_R = np.append(index_R, index_peri_R)
 index_L = np.append(index_L, index_peri_L)
 front_CGNS = np.vstack((front_CGNS, front_peri_CGNS))
-d_ctc = np.append(d_ctc, d_ctc_peri)
+d_ctc = np.vstack((d_ctc, d_ctc_peri))
 
 front_limite = np.array([])
 type_front = np.array([])
@@ -314,6 +316,12 @@ dim = np.array([dim])
 dim_limite = np.array([dim_limite])
 
 distance_wall = np.zeros(nc)
+
+print("Info maillage : ")
+print("Nombre de cellules = ",nc[0])
+print("Nombre de frontières = ",dim[0])
+print("Nombre de frontières limites = ",dim_limite[0])
+
 
 with h5py.File("Maillage_grille_inf.h5", "w") as f:
     # groupe

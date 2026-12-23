@@ -54,7 +54,7 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex, title):
     fig.colorbar(pc, ax=ax)
     ax.set_title(title)
 
-with h5py.File("Maillage_grille_inf.h5", "r") as f:
+with h5py.File("Maillage_conduite.h5", "r") as f:
     # groupe
     m = f["mesh"]
 
@@ -78,6 +78,7 @@ with h5py.File("Maillage_grille_inf.h5", "r") as f:
     front_tab = m["frontiere/front"][:]
     index_L = m["frontiere/index_L"][:]
     index_R = m["frontiere/index_R"][:]
+    d_ctc = m["frontiere/d_ctc"][:]
 
     front_limite = m["frontiere_CL/front_CL"][:]
     type_front = m["frontiere_CL/type_front"][:]
@@ -86,15 +87,15 @@ with h5py.File("Maillage_grille_inf.h5", "r") as f:
 
 # Paramètres simulation
 t = 0
-max_ite = 1
-freq_ite = 1
+max_ite = 10000
+freq_ite = 50
 CFL_conv = 0.9
 CFL_diff = 0.9
 
 # Conditions limites
-U = 50
+U = 5
 incidence = 2 * math.pi / 180
-Re = 1000000
+Re = 1000
 nu = U/Re # L = c = 1
 # nu = 1.85E-5
 
@@ -113,7 +114,10 @@ a_cell = np.zeros(nc[0])
 for i in range(nf[0]):
     iL = int(index_L[i])
     iR = int(index_R[i])
-    d = math.sqrt((x_cell[iL] - x_cell[iR])**2 + (y_cell[iL] - y_cell[iR])**2 + (z_cell[iL] - z_cell[iR])**2)
+    dx = d_ctc[i,0]
+    dy = d_ctc[i,1]
+    dz = d_ctc[i,2]
+    d = math.sqrt(dx*dx + dy*dy + dz*dz)
     a_front[iL,int(cmpt[iL])] = front_tab[i,0]/d
     a_front[iR,int(cmpt[iR])] = front_tab[i,0]/d
     idx_voisin[iL,int(cmpt[iL])] = iR
@@ -187,16 +191,18 @@ index_L = np.ascontiguousarray(np.asarray(index_L, dtype = np.int32))
 index_R = np.ascontiguousarray(np.asarray(index_R, dtype = np.int32))
 index_limite = np.ascontiguousarray(np.asarray(index_limite, dtype = np.int32))
 
-# Initialisation spécial cas vortex
-u = U*np.sin(x_cell)*np.cos(y_cell)
-v = - U*np.cos(x_cell)*np.sin(y_cell)
+# # Initialisation spécial cas vortex
+# u = U*np.sin(x_cell)*np.cos(y_cell)
+# v = - U*np.cos(x_cell)*np.sin(y_cell)
 
 # Paramètres simulation
-index_equation = np.ones(1, dtype=np.int32)*0 # 0 = Euler, 1 = Navier-Stokes
-index_conv = np.ones(1, dtype=np.int32)*0 # 0 = Rhusanov, 1 = Roe, 2 = Godunov
+index_equation = np.ones(1, dtype=np.int32)*1 # 0 = Euler, 1 = Navier-Stokes
+index_conv = np.ones(1, dtype=np.int32)*0 # 0 = Upwind, 1 = Rhusanov, 2 = Roe, 3 = Godunov
+index_limiteur = np.ones(1, dtype=np.int32)*1 # 0 = Sans limiteur, 1 = van albada, 2 = van Leer
 index_turbulence = np.ones(1, dtype=np.int32)*0 # 0 = Aucun, 1 = Spalart-Allmaras
 index_pression = np.ones(1, dtype=np.int32)*1 # 0 = Jacobi, 1 = SOR
 index_temp = np.ones(1, dtype=np.int32)*0 # 0 = Explicite global, 1 = Explicite local
+
 U_in = np.array([U * math.cos(incidence), U * math.sin(incidence), 0])
 p_in = np.ones(1, dtype=np.float64)*p_in
 p_out = np.ones(1, dtype=np.float64)*p_out
@@ -221,7 +227,7 @@ i = np.int32
 
 Vertex = df.Coo_array(df.pt(x_vertex,f),df.pt(y_vertex,f),df.pt(z_vertex,f))
 Cell = df.Coo_array(df.pt(x_cell,f),df.pt(y_cell,f),df.pt(z_cell,f))
-front = df.front(df.pt(front_tab,f),df.pt(index_L,i),df.pt(index_R,i))
+front = df.front(df.pt(front_tab,f),df.pt(index_L,i),df.pt(index_R,i),df.pt(d_ctc,f))
 
 dict_lim = df.Dict_limite((CT.c_double*3)(*U_in), df.pt(p_in,f), df.pt(p_out,f), df.pt(nut_in,f))
 front_lim = df.front_limite(df.pt(front_limite,f),df.pt(index_limite,i),df.pt(d_limite,f),df.pt(type_front,i),dict_lim)
@@ -241,7 +247,7 @@ field = df.Fields(CFL_tab,P,dU_dt,P_star,res_P,df.pt(rhs_mat,f),grad_P,Turb,df.p
 
 Const = df.Constant(df.pt(rho,f),df.pt(nu,f),df.pt(max_ite_p,i),df.pt(res_min,f),df.pt(omega_relax,f))
 
-dS = df.Data_Simulation(df.pt(max_ite,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_turbulence,i),df.pt(index_pression,i),df.pt(index_temp,i))
+dS = df.Data_Simulation(df.pt(max_ite,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_pression,i),df.pt(index_temp,i))
 
 print("Début calcul CFD")
 start_time = time.perf_counter()
@@ -252,7 +258,7 @@ end_time = time.perf_counter()
 
 print("Temps de calcul : ",end_time - start_time,"s")
 
-with h5py.File("Cas_NACA0012_alpha=22.h5", "w") as f:
+with h5py.File("Cas_consuite.h5", "w") as f:
     # groupe
     m = f.create_group("mesh")
 
@@ -276,6 +282,7 @@ with h5py.File("Cas_NACA0012_alpha=22.h5", "w") as f:
     f.create_dataset("front", data=front_tab)
     f.create_dataset("index_L", data=index_L, dtype="int32")
     f.create_dataset("index_R", data=index_R, dtype="int32")
+    f.create_dataset("d_ctc", data=d_ctc, dtype="float64")
 
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")

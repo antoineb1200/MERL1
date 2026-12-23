@@ -896,10 +896,12 @@ nc = np.array([len(A_cell_CGNS)])
 nf = np.array([dim])
 nf_lim = np.array([dim_limite])
 
-d_ctc = np.zeros(dim)
+d_ctc = np.zeros((dim, 3))
 
 for i in range(dim):
-    d_ctc[i] = math.sqrt((x_cell_CGNS[int(index_R[i])] - x_cell_CGNS[int(index_L[i])])**2 + (y_cell_CGNS[int(index_R[i])] - y_cell_CGNS[int(index_L[i])])**2)
+    d_ctc[i, 0] = x_cell_CGNS[int(index_R[i])] - x_cell_CGNS[int(index_L[i])]
+    d_ctc[i, 1] = y_cell_CGNS[int(index_R[i])] - y_cell_CGNS[int(index_L[i])]
+    d_ctc[i, 2] = z_cell_CGNS[int(index_R[i])] - z_cell_CGNS[int(index_L[i])]
 
 print("Info maillage : ")
 print("Nombre de cellules = ",nc[0])

@@ -895,12 +895,21 @@ nf = np.array([dim])
 nf_lim = np.array([dim_limite])
 
 
-d_ctc = np.zeros(dim)
+d_ctc = np.zeros((dim, 3))
 for i in range(dim):
     i_L = int(index_L[i])
     i_R = int(index_R[i])
 
-    d_ctc[i] = math.sqrt((x_cell_CGNS[i_L] - x_cell_CGNS[i_R])**2 + (y_cell_CGNS[i_L] - y_cell_CGNS[i_R])**2)
+    d_ctc[i, 0] = x_cell_CGNS[i_R] - x_cell_CGNS[i_L]
+    d_ctc[i, 1] = y_cell_CGNS[i_R] - y_cell_CGNS[i_L]
+    d_ctc[i, 2] = z_cell_CGNS[i_R] - z_cell_CGNS[i_L]
+
+print("Info maillage : ")
+print("Nombre de cellules = ",nc[0])
+print("Nombre de frontières = ",nf[0])
+print("Nombre de frontières limites = ",nf_lim[0])
+
+print(type_front_int)
 
 with h5py.File("Maillage_profil_d_aile_incompressible.h5", "w") as f:
     # groupe

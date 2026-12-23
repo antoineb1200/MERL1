@@ -331,14 +331,38 @@ nc = np.array([(dim_x - 1)*(dim_y - 1)])
 dim, _ = front_CGNS.shape
 dim_limite, _ = front_limite.shape
 
+nf = np.array([dim])
+nf_lim = np.array([dim_limite])
+
 distance_wall = np.zeros(nc)
 
-d_ctc = np.zeros(dim)
+type_front_int = np.zeros(len(type_front),dtype=np.int32)
+
+for i in range(len(type_front)):
+    if type_front[i] == "wall no-slip":
+        type_front_int[i] = 0
+    if type_front[i] == "wall slip":
+        type_front_int[i] = 1
+    if type_front[i] == "outlet":
+        type_front_int[i] = 2
+    if type_front[i] == "velocity inlet":
+        type_front_int[i] = 3
+    if type_front[i] == "pressure inlet":
+        type_front_int[i] = 4
+
+d_ctc = np.zeros((dim, 3))
 for i in range(dim):
     i_L = int(index_L[i])
     i_R = int(index_R[i])
 
-    d_ctc[i] = math.sqrt((x_cell_CGNS[i_L] - x_cell_CGNS[i_R])**2 + (y_cell_CGNS[i_L] - y_cell_CGNS[i_R])**2)
+    d_ctc[i, 0] = x_cell_CGNS[i_R] - x_cell_CGNS[i_L]
+    d_ctc[i, 1] = y_cell_CGNS[i_R] - y_cell_CGNS[i_L]
+    d_ctc[i, 2] = z_cell_CGNS[i_R] - z_cell_CGNS[i_L]
+
+print("Info maillage : ")
+print("Nombre de cellules = ",nc[0])
+print("Nombre de frontières = ",nf[0])
+print("Nombre de frontières limites = ",nf_lim[0])
 
 with h5py.File("Maillage_conduite.h5", "w") as f:
     # groupe
@@ -356,8 +380,8 @@ with h5py.File("Maillage_conduite.h5", "w") as f:
     m.create_dataset("distance_wall", data=distance_wall, dtype="float64")
 
     m.create_dataset("nc", data=nc, dtype="int32")
-    m.create_dataset("nf", data=dim, dtype="int32")
-    m.create_dataset("nf_lim", data=dim_limite, dtype="int32")
+    m.create_dataset("nf", data=nf, dtype="int32")
+    m.create_dataset("nf_lim", data=nf_lim, dtype="int32")
 
     # sous-groupe pour les frontières
     f = m.create_group("frontiere")
@@ -369,6 +393,6 @@ with h5py.File("Maillage_conduite.h5", "w") as f:
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")
     f_CL.create_dataset("front_CL", data=front_limite)
-    f_CL.create_dataset("type_front", data=type_front)
+    f_CL.create_dataset("type_front", data=type_front_int)
     f_CL.create_dataset("index_limite", data=index_limite, dtype="int32")
     f_CL.create_dataset("distance_limite", data=d_limite, dtype="float64")

@@ -9,11 +9,11 @@ inline double sign(const double A)
     return 0.; 
 }
 
-inline Vect Upwind(const Vect &u_L, const Vect &u_R, const Vect &n_front, const double &alpha)
+inline Vect Upwind(const Vect &u_L, const Vect &u_R, const Vect &n_front)
 {
-    double u_f = (u_L[0]*(1 - alpha) + u_R[0]*alpha);
-    double v_f = (u_L[1]*(1 - alpha) + u_R[1]*alpha);
-    double w_f = (u_L[2]*(1 - alpha) + u_R[2]*alpha);
+    double u_f = (u_L[0] + u_R[0])/2;
+    double v_f = (u_L[1] + u_R[1])/2;
+    double w_f = (u_L[2] + u_R[2])/2;
 
     double un_f = u_f*n_front[0] + v_f*n_front[1] + w_f*n_front[2];
 
@@ -52,10 +52,10 @@ inline Vect Roe(const Vect &u_L, const Vect &u_R, const Vect &n_front)
     Vect u_f = {(u_R[0] + u_L[0])/2, (u_R[1] + u_L[1])/2, (u_R[2] + u_L[2])/2};
 
     double un_f = u_f[0]*n_front[0] + u_f[1]*n_front[1] + u_f[2]*n_front[2];
-    double abs_un_f = std::abs(un_f);
+    double abs_un_f = std::sqrt(un_f*un_f + (un_R - un_L)*(un_R - un_L) + 1.E-10);
 
     Vect abs_A = {abs_un_f*du[0], abs_un_f*du[1], abs_un_f*du[2]};
-    double si = sign(un_f)*(du[0]*n_front[0] + du[1]*n_front[1] + du[2]*n_front[2]);
+    double si = (un_f/abs_un_f)*(du[0]*n_front[0] + du[1]*n_front[1] + du[2]*n_front[2]);
 
     return{(F_L[0] + F_R[0])/2 - abs_A[0]/2 - si*u_f[0]/2, (F_L[1] + F_R[1])/2 - abs_A[1]/2 - si*u_f[1]/2, (F_L[2] + F_R[2])/2 - abs_A[2]/2 - si*u_f[2]/2};
 }

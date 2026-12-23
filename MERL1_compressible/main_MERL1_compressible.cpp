@@ -8,7 +8,7 @@
 
 #include <cstdio>
 
-// Commande pour compiler : g++ -O3 -march=native -shared -std=c++17 -static-libgcc -static-libstdc++ main_MERL1_compressible.cpp -o solver_comp.dll
+// Commande pour compiler : g++ -O3 -shared -std=c++17 -static main_MERL1_compressible.cpp -o solver_comp.dll
 // Dans le powershell
 
 extern "C" {
@@ -107,12 +107,11 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
             double L = m.front_CGNS.front_tab[5*i];
             double alpha = m.front_CGNS.front_tab[5*i + 4];
-
             State P_L = {F.P.rho[iL], F.P.u[iL], F.P.v[iL], F.P.w[iL], F.P.T[iL]};
             State P_R = {F.P.rho[iR], F.P.u[iR], F.P.v[iR], F.P.w[iR], F.P.T[iR]};
 
             Vect n_front = {m.front_CGNS.front_tab[5*i + 1], m.front_CGNS.front_tab[5*i + 2], m.front_CGNS.front_tab[5*i + 3]};
-            Vect cell_to_cell = {m.Coo_cell.x_Coo[iR]-m.Coo_cell.x_Coo[iL], m.Coo_cell.y_Coo[iR]-m.Coo_cell.y_Coo[iL], m.Coo_cell.z_Coo[iR]-m.Coo_cell.z_Coo[iL]};
+            Vect ctc = {m.front_CGNS.d_ctc[3*i], m.front_CGNS.d_ctc[3*i + 1], m.front_CGNS.d_ctc[3*i + 2]};
 
             Grad grad_P_L = {{
                 {F.grad_P.rho[3*iL],F.grad_P.rho[3*iL+1],F.grad_P.rho[3*iL+2]},
@@ -129,14 +128,14 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
                 {F.grad_P.T[3*iR],F.grad_P.T[3*iR+1],F.grad_P.T[3*iR+2]},
             }};
 
-            if(limiteur == 1) van_Albada_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-3,P_ref);
-            if(limiteur == 2) van_Leer_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-8,P_ref);
+            if(limiteur == 1) van_Albada_lisse(P_L, P_R, grad_P_L, grad_P_R, ctc, alpha, 1.E-3, P_ref);
+            if(limiteur == 2) van_Leer_lisse(P_L, P_R, grad_P_L, grad_P_R, ctc, alpha, 1.E-8, P_ref);
             if(limiteur == 3)
             {
                 State psi_L = {F.lim_array.psi[5*iL],F.lim_array.psi[5*iL+1],F.lim_array.psi[5*iL+2],F.lim_array.psi[5*iL+3],F.lim_array.psi[5*iL+4]};
                 State psi_R = {F.lim_array.psi[5*iR],F.lim_array.psi[5*iR+1],F.lim_array.psi[5*iR+2],F.lim_array.psi[5*iR+3],F.lim_array.psi[5*iR+4]};
 
-                MUSCL_vankatakrishnan(P_L, P_R, psi_L, psi_R, grad_P_L, grad_P_R,cell_to_cell,alpha);
+                MUSCL_vankatakrishnan(P_L, P_R, psi_L, psi_R, grad_P_L, grad_P_R, ctc, alpha);
             }
 
             if(schem_conv == 0) Flux_f = Roe(P_L, P_R, S.Gaz_p, n_front);
@@ -178,7 +177,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
                     double nut = F.Turb.rhoNut[iL]/F.P.rho[iL] * (1 - alpha) + F.Turb.rhoNut[iR]/F.P.rho[iR] * alpha;
 
-                    double F_diff_turb = diff_SA(grad_nut_f, n_front, diff_nut, cell_to_cell, rho_f, mu/rho_f, nut);
+                    double F_diff_turb = diff_SA(grad_nut_f, n_front, diff_nut, ctc, rho_f, mu/rho_f, nut);
 
                     mu += mu_t;
                     k += (*S.Gaz_p.cp) * (mu_t)/(*S.Gaz_p.Pr_t);
@@ -190,7 +189,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
                 State delta_P = {F.P.rho[iR] - F.P.rho[iL], F.P.u[iR] - F.P.u[iL], F.P.v[iR] - F.P.v[iL], F.P.w[iR] - F.P.w[iL], F.P.T[iR] - F.P.T[iL]};
 
-                Flux F_diff = F_5pcor(grad_P_L, grad_P_R, n_front, cell_to_cell, delta_P, alpha, rho_f, u_f, mu, k, S.Gaz_p);
+                Flux F_diff = F_5pcor(grad_P_L, grad_P_R, n_front, ctc, delta_P, alpha, rho_f, u_f, mu, k, S.Gaz_p);
 
                 F.CFL.diff_tab[iL] += F_diff[5] * L;
                 F.CFL.diff_tab[iR] += F_diff[5] * L;

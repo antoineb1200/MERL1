@@ -8,7 +8,7 @@ class Coo_array(C.Structure):
     _fields_ = [("x_Coo",P_D),("y_Coo",P_D),("z_Coo",P_D)]
 
 class front(C.Structure):
-    _fields_ = [("front_tab",P_D),("index_L",P_I),("index_R",P_I)]
+    _fields_ = [("front_tab",P_D),("index_L",P_I),("index_R",P_I),("d_ctc",P_D)]
 
 class Dict_limite(C.Structure):
     _fields_ = [("P_inf",C.c_double * 5),("W_inf",C.c_double * 5),("n_inlet",C.c_double * 3),("T0",C.c_double),("P0",C.c_double),("T_wall",C.c_double),("nut_in",C.c_double)]

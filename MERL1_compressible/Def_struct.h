@@ -23,7 +23,7 @@ struct front {
     const double* front_tab;
     const int32_t* index_L;
     const int32_t* index_R;   
-
+    const double* d_ctc;
 };
 
 struct Dict_limite {

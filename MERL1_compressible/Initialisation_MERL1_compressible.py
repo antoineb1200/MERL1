@@ -46,7 +46,7 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex,title):
     fig.colorbar(pc, ax=ax)
     ax.set_title(title)
 
-with h5py.File("Maillage_profil_d_aile_compressible_Euler_L3.h5", "r") as f:
+with h5py.File("Maillage_profil_d_aile_compressible.h5", "r") as f:
     # groupe
     m = f["mesh"]
 
@@ -70,6 +70,7 @@ with h5py.File("Maillage_profil_d_aile_compressible_Euler_L3.h5", "r") as f:
     front_tab = m["frontiere/front"][:]
     index_L = m["frontiere/index_L"][:]
     index_R = m["frontiere/index_R"][:]
+    d_ctc = m["frontiere/d_ctc"][:]
 
     front_limite = m["frontiere_CL/front_CL"][:]
     type_front = m["frontiere_CL/type_front"][:]
@@ -217,7 +218,7 @@ i = np.int32
 
 Vertex = df.Coo_array(df.pt(x_vertex,f),df.pt(y_vertex,f),df.pt(z_vertex,f))
 Cell = df.Coo_array(df.pt(x_cell,f),df.pt(y_cell,f),df.pt(z_cell,f))
-front = df.front(df.pt(front_tab,f),df.pt(index_L,i),df.pt(index_R,i))
+front = df.front(df.pt(front_tab,f),df.pt(index_L,i),df.pt(index_R,i),df.pt(d_ctc,f))
 dict_lim = df.Dict_limite((CT.c_double*5)(*P_inf), (CT.c_double*5)(*W_inf),(CT.c_double*3)(*n_inlet), Tt, Pt, T_wall, nut_in)
 front_lim = df.front_limite(df.pt(front_limite,f),df.pt(index_limite,i),df.pt(d_limite,f),df.pt(type_front_int,i),dict_lim)
 
@@ -275,6 +276,7 @@ with h5py.File("Cas_NACA0012_Euler_M=0.75_L1.h5", "w") as f:
     f.create_dataset("front", data=front_tab)
     f.create_dataset("index_L", data=index_L, dtype="int32")
     f.create_dataset("index_R", data=index_R, dtype="int32")
+    f.create_dataset("d_ctc", data=d_ctc, dtype="float64")
 
     # sous-groupe pour les frontières des conditions limites
     f_CL = m.create_group("frontiere_CL")

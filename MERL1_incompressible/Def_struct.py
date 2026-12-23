@@ -8,7 +8,7 @@ class Coo_array(C.Structure):
     _fields_ = [("x_Coo",P_D),("y_Coo",P_D),("z_Coo",P_D)]
 
 class front(C.Structure):
-    _fields_ = [("front_tab",P_D),("index_L",P_I),("index_R",P_I)]
+    _fields_ = [("front_tab",P_D),("index_L",P_I),("index_R",P_I),("d_ctc",P_D)]
 
 class Dict_limite(C.Structure):
     _fields_ = [("U_in",C.c_double * 3),("p_in",P_D),("p_out",P_D),("nut_in",P_D)]
@@ -41,7 +41,7 @@ class Constant(C.Structure):
     _fields_ = [("rho",P_D),("nu",P_D),("max_ite_p",P_I),("res_min",P_D),("omega_relax",P_D)]
 
 class Data_Simulation(C.Structure):
-    _fields_ = [("max_ite",P_I),("freq_ite",P_I),("Gaz_p",Constant),("equation",P_I),("schem_conv",P_I),("turbulence",P_I),("pression",P_I),("int_temp",P_I)]
+    _fields_ = [("max_ite",P_I),("freq_ite",P_I),("Gaz_p",Constant),("equation",P_I),("schem_conv",P_I),("limiteur",P_I),("turbulence",P_I),("pression",P_I),("int_temp",P_I)]
 
 def pt(a, dtype):
     return a.ctypes.data_as(C.POINTER(np.ctypeslib.as_ctypes_type(dtype)))
