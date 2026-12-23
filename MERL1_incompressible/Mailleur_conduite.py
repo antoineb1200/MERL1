@@ -327,9 +327,11 @@ for j in range(dim_y - 1):
     type_front[j + dec] = "outlet"
     d_limite[j + dec] = dx_cell_max/2
 
-nc = (dim_x - 1)*(dim_y - 1)
+nc = np.array([(dim_x - 1)*(dim_y - 1)])
 dim, _ = front_CGNS.shape
 dim_limite, _ = front_limite.shape
+
+distance_wall = np.zeros(nc)
 
 with h5py.File("Maillage_conduite.h5", "w") as f:
     # groupe
@@ -344,8 +346,9 @@ with h5py.File("Maillage_conduite.h5", "w") as f:
     m.create_dataset("z_cell", data=z_cell_CGNS, dtype="float64")
     m.create_dataset("A_cell", data=A_cell_CGNS, dtype="float64")
     m.create_dataset("connectivite", data=connectivite, dtype="int32")
+    m.create_dataset("distance_wall", data=distance_wall, dtype="float64")
 
-    m.create_dataset("nc", data=connectivite, dtype="int32")
+    m.create_dataset("nc", data=nc, dtype="int32")
     m.create_dataset("nf", data=dim, dtype="int32")
     m.create_dataset("nf_lim", data=dim_limite, dtype="int32")
 

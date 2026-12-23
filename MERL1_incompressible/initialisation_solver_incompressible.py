@@ -54,7 +54,7 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex, title):
     fig.colorbar(pc, ax=ax)
     ax.set_title(title)
 
-with h5py.File("Maillage_profil_d_aile_incompressible.h5", "r") as f:
+with h5py.File("Maillage_grille_inf.h5", "r") as f:
     # groupe
     m = f["mesh"]
 
@@ -86,15 +86,17 @@ with h5py.File("Maillage_profil_d_aile_incompressible.h5", "r") as f:
 
 # Paramètres simulation
 t = 0
-max_ite = 1000
-freq_ite = 100
+max_ite = 1
+freq_ite = 1
 CFL_conv = 0.9
 CFL_diff = 0.9
 
 # Conditions limites
 U = 50
-incidence = 22 * math.pi / 180
-nu = 0.0000185
+incidence = 2 * math.pi / 180
+Re = 1000000
+nu = U/Re # L = c = 1
+# nu = 1.85E-5
 
 p_in = 10
 p_out = 0
@@ -181,15 +183,18 @@ residu_nut = np.zeros(math.floor(max_ite/freq_ite))
 
 vort_z = np.zeros(nc[0])
 
-
 index_L = np.ascontiguousarray(np.asarray(index_L, dtype = np.int32))
 index_R = np.ascontiguousarray(np.asarray(index_R, dtype = np.int32))
 index_limite = np.ascontiguousarray(np.asarray(index_limite, dtype = np.int32))
 
+# Initialisation spécial cas vortex
+u = U*np.sin(x_cell)*np.cos(y_cell)
+v = - U*np.cos(x_cell)*np.sin(y_cell)
+
 # Paramètres simulation
-index_equation = np.ones(1, dtype=np.int32)*1 # 0 = Euler, 1 = Navier-Stokes
+index_equation = np.ones(1, dtype=np.int32)*0 # 0 = Euler, 1 = Navier-Stokes
 index_conv = np.ones(1, dtype=np.int32)*0 # 0 = Rhusanov, 1 = Roe, 2 = Godunov
-index_turbulence = np.ones(1, dtype=np.int32)*1 # 0 = Aucun, 1 = Spalart-Allmaras
+index_turbulence = np.ones(1, dtype=np.int32)*0 # 0 = Aucun, 1 = Spalart-Allmaras
 index_pression = np.ones(1, dtype=np.int32)*1 # 0 = Jacobi, 1 = SOR
 index_temp = np.ones(1, dtype=np.int32)*0 # 0 = Explicite global, 1 = Explicite local
 U_in = np.array([U * math.cos(incidence), U * math.sin(incidence), 0])
@@ -204,7 +209,7 @@ rho = np.ones(1, dtype=np.float64)*1
 nu = np.ones(1, dtype=np.float64)*nu
 max_ite_p = np.ones(1, dtype=np.int32)*15000 # Nombre d'itérations max pour la convergence du champs de pression
 res_min = np.ones(1, dtype=np.float64)*1.5E-7 # Résidu à partir du quel le champs de pression est considéré comme convergé
-omega_relax = np.ones(1, dtype=np.float64)*1.995 # Paramètre de relaxation (uniquement utilisé pour le SOR)
+omega_relax = np.ones(1, dtype=np.float64)*1.9 # Paramètre de relaxation (uniquement utilisé pour le SOR)
 
 max_ite = np.ones(1, dtype = np.int32)*max_ite
 freq_ite = np.ones(1, dtype = np.int32)*freq_ite
@@ -289,18 +294,18 @@ with h5py.File("Cas_NACA0012_alpha=22.h5", "w") as f:
 
     # sous-groupe pour les champs conservatifs
     f_R = m.create_group("Residu")
-    f_R.create_dataset("res_rho", data=residu_p, dtype="float64")
-    f_R.create_dataset("res_rhoU", data=residu_x, dtype="float64")
-    f_R.create_dataset("res_rhoV", data=residu_y, dtype="float64")
-    f_R.create_dataset("res_rhoW", data=residu_z, dtype="float64")
-    f_R.create_dataset("res_rhoE", data=residu_nut, dtype="float64")
+    f_R.create_dataset("res_P", data=residu_p, dtype="float64")
+    f_R.create_dataset("res_U", data=residu_x, dtype="float64")
+    f_R.create_dataset("res_V", data=residu_y, dtype="float64")
+    f_R.create_dataset("res_W", data=residu_z, dtype="float64")
+    f_R.create_dataset("res_nut", data=residu_nut, dtype="float64")
 
     # sous-groupe pour les champs des dérivés temporelles
-    f_R = m.create_group("dW_dt")
-    f_R.create_dataset("drhoU_dt", data=du_dt, dtype="float64")
-    f_R.create_dataset("drhoV_dt", data=dv_dt, dtype="float64")
-    f_R.create_dataset("drhoW_dt", data=dw_dt, dtype="float64")
-    f_R.create_dataset("drhoNut_dt", data=dnut_dt, dtype="float64")
+    f_R = m.create_group("dW_dt") 
+    f_R.create_dataset("dU_dt", data=du_dt, dtype="float64")
+    f_R.create_dataset("dV_dt", data=dv_dt, dtype="float64")
+    f_R.create_dataset("dW_dt", data=dw_dt, dtype="float64")
+    f_R.create_dataset("dnut_dt", data=dnut_dt, dtype="float64")
 
 
 # Post-traitement

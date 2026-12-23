@@ -34,7 +34,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     const int32_t int_temp = *S.int_temp;
     const int32_t pression = *S.pression;
 
-
+    const double incidence = std::atan(m.front_lim.dict_limite.U_in[1]/m.front_lim.dict_limite.U_in[0]);
+    const double rho = 1;
     const double nu = *S.cons.nu;
     double nu_eff = nu;
 
@@ -353,12 +354,14 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
         if(calcul_res)
         {
+            printf("%d / %d iterations\n",ite + 1,max_ite);
+
+            Vect Coeff_aero = calcul_coeff_aero(F.P, F.grad_P, &m, rho, nu, incidence);
+
             F.R.u[(ite + 1)/freq_ite - 1] = std::sqrt(res_v[0]/nc);
             F.R.v[(ite + 1)/freq_ite - 1] = std::sqrt(res_v[1]/nc);
             F.R.w[(ite + 1)/freq_ite - 1] = std::sqrt(res_v[2]/nc);
             F.R.p[(ite + 1)/freq_ite - 1] = res_v[3];
-
-            printf("%d / %d iterations\n",ite + 1,max_ite);
 
             printf("Residu momentum X = %.4E \n",F.R.u[ite/freq_ite]);
             printf("Residu momentum Y = %.4E \n",F.R.v[ite/freq_ite]);
@@ -371,6 +374,10 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
                 printf("Residu Turbulence = %.4E \n\n",F.Turb.res_nut[ite/freq_ite]);
             }
             else printf("\n");
+
+            printf("Cd = %.4E \n",Coeff_aero[0]);
+            printf("Cl = %.4E \n",Coeff_aero[1]);
+            printf("Cz = %.4E \n",Coeff_aero[2]);
 
             calcul_res = false;
         }

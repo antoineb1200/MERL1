@@ -42,7 +42,7 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex,title):
     ax.set_title(title)
 
 # Paramètre profil d'aile ----------------------------------------------------------------
-N_profil = 100 # Nombre de points sur le profil
+N_profil = 200 # Nombre de points sur le profil
 ep = 0.12 # Epaisseur relative du profil (sur 1)
 c_max = 0.00 # Cambrure relative du profil (sur 1)
 
@@ -50,9 +50,9 @@ c_max = 0.00 # Cambrure relative du profil (sur 1)
 rayon = 8 # Rayon de l'inlet
 longueur_ar = 6 # Longueur du maillage derrière le profil
 
-pre_couche = 0.005 # 0.001 # Paramètre pour l'inflation maillage (taille premiere couche inflation)
+pre_couche = 0.001 # Paramètre pour l'inflation maillage (taille premiere couche inflation)
 coeff_inf = 1.248 # Paramètre pour l'inflation maillage (coefficient de la suite géométrique)
-nb_inf = 18 # 24 # Paramètre pour l'inflation maillage (nombre de couche de l'inflation)
+nb_inf = 24 # Paramètre pour l'inflation maillage (nombre de couche de l'inflation)
 
 taille_lim = 0.4 # Paramètre pour le maillage (zone autour du profil d'aile)
 
@@ -790,7 +790,7 @@ for i in range(2 * N_profil):
     front_limite[i + dec,2] = dx_front / front_limite[i + dec,0]
         
     index_limite[i + dec] = i + N_sillage - 1
-    type_front[i + dec] = "wall slip"
+    type_front[i + dec] = "wall adiabatique"
     
     x_f1 = x_vertex[i + N_sillage - 1,0]
     y_f1 = y_vertex[i + N_sillage - 1,0]
@@ -902,7 +902,7 @@ print("Nombre de frontières = ",nf[0])
 print("Nombre de frontières limites = ",nf_lim[0])
 
 
-with h5py.File("Maillage_profil_d_aile_compressible_Euler.h5", "w") as f:
+with h5py.File("Maillage_profil_d_aile_compressible.h5", "w") as f:
     # groupe
     m = f.create_group("mesh")
 

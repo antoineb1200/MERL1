@@ -46,7 +46,7 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex,title):
     fig.colorbar(pc, ax=ax)
     ax.set_title(title)
 
-with h5py.File("Maillage_profil_d_aile_compressible_Euler_L1.h5", "r") as f:
+with h5py.File("Maillage_profil_d_aile_compressible_Euler_L3.h5", "r") as f:
     # groupe
     m = f["mesh"]
 
@@ -83,29 +83,29 @@ type_front_int = np.ascontiguousarray(np.asarray(type_front, dtype = np.int32))
 
 # Paramètres simulation
 t = np.zeros(1)
-max_ite = 550000
-freq_ite = 5000
-CFL_conv = 0.3
-CFL_diff = 0.3
+max_ite = 1000
+freq_ite = 100
+CFL_conv = 0.1
+CFL_diff = 0.1
 pctrad = 0.01
 
 index_equation = np.ones(1, dtype=np.int32)*0 # 0 = Euler, 1 = Navier-Stokes
-index_conv = np.ones(1, dtype=np.int32)*0 # 0 = Roe, 1 = HLLC
-index_limiteur = np.ones(1, dtype=np.int32)*1 # 0 = Aucun (o1), 1 = van Albada (o2), 2 = van Leer (o2), 5 = vankatakrishnan (o2)
+index_conv = np.ones(1, dtype=np.int32)*3 # 0 = Roe, 1 = HLLC, 2 = AUSM+-up, 3 = HLLE
+index_limiteur = np.ones(1, dtype=np.int32)*1 # 0 = Aucun (o1), 1 = van Albada (o2), 2 = van Leer (o2), 3 = vankatakrishnan (o2)
 index_turbulence = np.ones(1, dtype=np.int32)*0 # 0 = Aucun, 1 = Spalart-Allmaras
 index_temp = np.ones(1, dtype=np.int32)*0 # 0 = Explicite global, 1 = Explicite local
 
 # Conditions limites
 Impose_Mach = True
 
-incidence = 0 * math.pi / 180
+incidence = 2 * math.pi / 180
 gamma = 1.4
 R_gaz = 287.05
 cp = gamma/(gamma - 1)*R_gaz
 cv = R_gaz/(gamma - 1)
 
 if Impose_Mach == True:
-    M0 = 0.5
+    M0 = 0.75
     T0 = 288 # -15°C
     p0 = 101235
     rho0 = p0 / (R_gaz * T0)
@@ -116,7 +116,7 @@ if Impose_Mach == True:
     w0 = 0
 
 else:
-    U0 = 500
+    U0 = 50
     rho0 = 1.2
     u0 = U0*math.cos(incidence)
     v0 = U0*math.sin(incidence)
@@ -251,7 +251,7 @@ print("Temps de calcul : ",end_time - start_time,"s")
 p_inf = rho0*R_gaz[0]*T0
 s = (p_field / p_inf) * (rho0 / rho)**gamma - 1
 
-with h5py.File("Cas_NACA0012_Euler_M=0.5_L1_global_vanAlbada.h5", "w") as f:
+with h5py.File("Cas_NACA0012_Euler_M=0.75_L1.h5", "w") as f:
     # groupe
     m = f.create_group("mesh")
 

@@ -56,6 +56,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     double V_inf = std::max(U0,std::sqrt(gamma * R_gaz * T0));
     State P_ref = {rho0, V_inf, V_inf, V_inf, T0};
 
+    const double M0 = U0 / std::sqrt(gamma * R_gaz * T0);
+
     double Cd_val = 0;
     double Cl_val = 0;
 
@@ -127,14 +129,8 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
                 {F.grad_P.T[3*iR],F.grad_P.T[3*iR+1],F.grad_P.T[3*iR+2]},
             }};
 
-            if(limiteur == 1)
-            {
-                van_Albada_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-2,P_ref);
-            }
-            if(limiteur == 2)
-            {
-                van_Leer_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-8,P_ref);
-            }
+            if(limiteur == 1) van_Albada_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-3,P_ref);
+            if(limiteur == 2) van_Leer_lisse(P_L, P_R, grad_P_L, grad_P_R,cell_to_cell,alpha,1.E-8,P_ref);
             if(limiteur == 3)
             {
                 State psi_L = {F.lim_array.psi[5*iL],F.lim_array.psi[5*iL+1],F.lim_array.psi[5*iL+2],F.lim_array.psi[5*iL+3],F.lim_array.psi[5*iL+4]};
@@ -143,14 +139,10 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
                 MUSCL_vankatakrishnan(P_L, P_R, psi_L, psi_R, grad_P_L, grad_P_R,cell_to_cell,alpha);
             }
 
-            if(schem_conv == 0)
-            {
-                Flux_f = Roe(P_L, P_R, S.Gaz_p, n_front);
-            }
-            if(schem_conv == 1)
-            {
-                Flux_f = HLLC(P_L, P_R, S.Gaz_p, n_front);
-            }
+            if(schem_conv == 0) Flux_f = Roe(P_L, P_R, S.Gaz_p, n_front);
+            if(schem_conv == 1) Flux_f = HLLC(P_L, P_R, S.Gaz_p, n_front);
+            if(schem_conv == 2) Flux_f = AUSM_up(P_L, P_R, S.Gaz_p, n_front, M0);
+            if(schem_conv == 3) Flux_f = HLLE(P_L, P_R, S.Gaz_p, n_front);
 
             if(turbulence == 1)
             {
@@ -253,14 +245,10 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
 
             int t = m.front_lim.type_front[i];
 
-            if(schem_conv == 0)
-            {
-                Flux_f = Roe(P_e, P_g, S.Gaz_p, n_front);
-            }
-            if(schem_conv == 1)
-            {
-                Flux_f = HLLC(P_e, P_g, S.Gaz_p, n_front);
-            }
+            if(schem_conv == 0) Flux_f = Roe(P_e, P_g, S.Gaz_p, n_front);
+            if(schem_conv == 1) Flux_f = HLLC(P_e, P_g, S.Gaz_p, n_front);
+            if(schem_conv == 2) Flux_f = AUSM_up(P_e, P_g, S.Gaz_p, n_front, M0);
+            if(schem_conv == 3) Flux_f = HLLE(P_e, P_g, S.Gaz_p, n_front);
 
             if(t == 2 || t == 3 || t == 4)
             {
@@ -409,46 +397,22 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     }
 
     printf("Parametres utilises : \n\n");
-    if(equation == 0)
-    {
-        printf("Equations d'Euler \n");
-    }
-    if(equation == 1)
-    {
-        printf("Equations de Navier-Stokes \n");
-    }
-    if(schem_conv == 0)
-    {
-        printf("Schema de Roe \n");
-    }
-    if(schem_conv == 1)
-    {
-        printf("Schema HLLC \n");
-    }
-    if(limiteur == 0)
-    {
-        printf("Aucun limiteur \n");
-    }
-    if(limiteur == 1)
-    {
-        printf("Limiteur van Albada \n");
-    }
-    if(limiteur == 2)
-    {
-        printf("Limiteur van Leer \n");
-    }
-    if(limiteur == 3)
-    {
-        printf("Limiteur Vankatakrishnan \n");
-    }
-    if(turbulence == 0)
-    {
-        printf("Aucun modele de turbulence \n\n");
-    }
-    if(turbulence == 1)
-    {
-        printf("Spalart-Allmaras \n\n");
-    }
+
+    if(equation == 0) printf("Equations d'Euler \n");
+    if(equation == 1) printf("Equations de Navier-Stokes \n");
+
+    if(schem_conv == 0) printf("Schema de Roe \n");
+    if(schem_conv == 1) printf("Schema HLLC \n");
+    if(schem_conv == 2) printf("Schema AUSM+-up \n");
+    if(schem_conv == 3) printf("Schema HLLE \n");
+
+    if(limiteur == 0) printf("Aucun limiteur \n");
+    if(limiteur == 1) printf("Limiteur van Albada \n");
+    if(limiteur == 2) printf("Limiteur van Leer \n");
+    if(limiteur == 3) printf("Limiteur Vankatakrishnan \n");
+
+    if(turbulence == 0) printf("Aucun modele de turbulence \n\n");
+    if(turbulence == 1) printf("Spalart-Allmaras \n\n");
 
 }
 
