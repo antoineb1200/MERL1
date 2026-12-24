@@ -44,7 +44,7 @@ class Constant(C.Structure):
     _fields_ = [("gamma",P_D),("R_gaz",P_D),("cp",P_D),("cv",P_D),("Pr",P_D),("Pr_t",P_D)]
 
 class Data_Simulation(C.Structure):
-    _fields_ = [("t",P_D),("max_ite",P_I),("freq_ite",P_I),("Gaz_p",Constant),("equation",P_I),("schem_conv",P_I),("limiteur",P_I),("turbulence",P_I),("int_temp",P_I)]
+    _fields_ = [("t",P_D),("ite0",P_I),("max_ite",P_I),("freq_ite",P_I),("Gaz_p",Constant),("equation",P_I),("schem_conv",P_I),("limiteur",P_I),("turbulence",P_I),("int_temp",P_I),("post_trait",P_I)]
 
 def pt(a, dtype):
     return a.ctypes.data_as(C.POINTER(np.ctypeslib.as_ctypes_type(dtype)))

@@ -133,6 +133,7 @@ struct Constant {
 
 struct Data_Simulation {
     double* t;
+    const int32_t* ite0;
     const int32_t* max_ite;
     const int32_t* freq_ite;
     Constant Gaz_p;
@@ -142,6 +143,7 @@ struct Data_Simulation {
     const int32_t* limiteur;
     const int32_t* turbulence;
     const int32_t* int_temp;
+    const int32_t* post_trait;
 };
 
 inline State W_to_P(State W, double cv)

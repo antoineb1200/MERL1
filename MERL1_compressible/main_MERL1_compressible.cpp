@@ -27,6 +27,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     const int nc = *m.n_cell;
     const int nf = *m.n_front;
     const int nf_lim = *m.n_front_limite;
+    const int ite0 = *S.ite0;
     const int max_ite = *S.max_ite;
     double t = *S.t;
 
@@ -46,6 +47,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
     const int32_t limiteur = *S.limiteur;
     const int32_t turbulence = *S.turbulence;
     const int32_t int_temp = *S.int_temp;
+    const int32_t post_trait = *S.post_trait;
 
     double rho0 = m.front_lim.dict_limite.P_inf[0];
     double u0 = m.front_lim.dict_limite.P_inf[1];
@@ -249,7 +251,7 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             if(schem_conv == 2) Flux_f = AUSM_up(P_e, P_g, S.Gaz_p, n_front, M0);
             if(schem_conv == 3) Flux_f = HLLE(P_e, P_g, S.Gaz_p, n_front);
 
-            if(t == 2 || t == 3 || t == 4)
+            if((t == 2 || t == 3 || t == 4) && (post_trait == 1))
             {
                 Fx += (Flux_f[1] - p_inf*n_front[0])*L;
                 Fy += (Flux_f[2] - p_inf*n_front[1])*L;
@@ -323,95 +325,55 @@ void solve(const MeshData* mesh, Fields* f, Data_Simulation* dS)
             F.dW_dt.rhoW[i] /= m.A_cell[i];
             F.dW_dt.rhoE[i] /= m.A_cell[i];
 
-            if(turbulence == 1)
-            {
-                F.Turb.rhoNut_dt[i] /= m.A_cell[i];
-            }
+            if(turbulence == 1) F.Turb.rhoNut_dt[i] /= m.A_cell[i];
 
             F.CFL.conv_tab[i] = *F.CFL.CFL_conv * m.A_cell[i] / F.CFL.conv_tab[i];
 
-            if(equation == 1)
-            {
-                F.CFL.diff_tab[i] = *F.CFL.CFL_diff * m.A_cell[i] / F.CFL.diff_tab[i];
-            }
+            if(equation == 1) F.CFL.diff_tab[i] = *F.CFL.CFL_diff * m.A_cell[i] / F.CFL.diff_tab[i];
 
         }
 
-        if((ite + 1) % freq_ite == 0)
-        {
-            calcul_res = true;
-        }
+        if((ite + 1) % freq_ite == 0) calcul_res = true;
 
-        if(int_temp == 0)
-        {
-            Euler_explicite_global(F.dW_dt, F.W, F.P, F.p, nc, F.CFL.conv_tab, F.CFL.diff_tab, S.Gaz_p, equation, turbulence, F.Turb.rhoNut, F.Turb.rhoNut_dt, F.Turb.lambda_impl, calcul_res, res_v);
-        } 
-        if(int_temp == 1)
-        {
-            Euler_explicite_local(F.dW_dt, F.W, F.P, F.p, nc, F.CFL.conv_tab, F.CFL.diff_tab, S.Gaz_p, equation, turbulence, F.Turb.rhoNut, F.Turb.rhoNut_dt, F.Turb.lambda_impl, calcul_res, res_v);
-        } 
+        if(int_temp == 0) Euler_explicite_global(F.dW_dt, F.W, F.P, F.p, nc, F.CFL.conv_tab, F.CFL.diff_tab, S.Gaz_p, equation, turbulence, F.Turb.rhoNut, F.Turb.rhoNut_dt, F.Turb.lambda_impl, calcul_res, res_v);
+        if(int_temp == 1) Euler_explicite_local(F.dW_dt, F.W, F.P, F.p, nc, F.CFL.conv_tab, F.CFL.diff_tab, S.Gaz_p, equation, turbulence, F.Turb.rhoNut, F.Turb.rhoNut_dt, F.Turb.lambda_impl, calcul_res, res_v);
+        
         if(calcul_res)
         {
-            // calcul_Coeff_aero(Cl_val, Cd_val, &m.front_lim, nf_lim, F.p, p_dyn, alpha, p_inf, R_gaz, F.P.rho, F.grad_P.rho, F.P.T, F.grad_P.T);
+            F.R.rho[(ite + 1 + ite0)/freq_ite - 1] = res_v[0];
+            F.R.rhoU[(ite + 1 + ite0)/freq_ite - 1] = res_v[1];
+            F.R.rhoV[(ite + 1 + ite0)/freq_ite - 1] = res_v[2];
+            F.R.rhoW[(ite + 1 + ite0)/freq_ite - 1] = res_v[3];
+            F.R.rhoE[(ite + 1 + ite0)/freq_ite - 1] = res_v[4];
 
-            F.R.rho[(ite + 1)/freq_ite - 1] = res_v[0];
-            F.R.rhoU[(ite + 1)/freq_ite - 1] = res_v[1];
-            F.R.rhoV[(ite + 1)/freq_ite - 1] = res_v[2];
-            F.R.rhoW[(ite + 1)/freq_ite - 1] = res_v[3];
-            F.R.rhoE[(ite + 1)/freq_ite - 1] = res_v[4];
+            if(turbulence == 1) F.Turb.res_rhoNut[(ite + 1 + ite0)/freq_ite - 1] = res_v[5];
 
-            if(turbulence == 1)
+            printf("%d / %d iterations\n",ite + 1 + ite0, max_ite + ite0);
+
+            printf("Residu density = %.4E \n", res_v[0]);
+            printf("Residu momentum X = %.4E \n", res_v[1]);
+            printf("Residu momentum Y = %.4E \n", res_v[2]);
+            printf("Residu momentum Z = %.4E \n", res_v[3]);
+            printf("Residu energy = %.4E \n", res_v[4]);
+
+            if(turbulence == 1) printf("Residu turb = %.4E \n\n", res_v[5]);
+            else printf("\n");
+
+            if(post_trait == 1)
             {
-                F.Turb.res_rhoNut[(ite + 1)/freq_ite - 1] = res_v[5];
+                Cd_val = (Fx*std::cos(alpha) + Fy*std::sin(alpha))/p_dyn;
+                Cl_val = ( - Fx*std::sin(alpha) + Fy*std::cos(alpha))/p_dyn;
+
+                F.Cl[(ite + 1 + ite0)/freq_ite - 1] = Cl_val;
+                F.Cd[(ite + 1 + ite0)/freq_ite - 1] = Cd_val;
+
+                printf("Cd = %lf | Cl = %lf \n\n",Cd_val,Cl_val);
             }
-
-            Cd_val = (Fx*std::cos(alpha) + Fy*std::sin(alpha))/p_dyn;
-            Cl_val = ( - Fx*std::sin(alpha) + Fy*std::cos(alpha))/p_dyn;
-
-            F.Cl[(ite + 1)/freq_ite - 1] = Cl_val;
-            F.Cd[(ite + 1)/freq_ite - 1] = Cd_val;
-
-            printf("%d / %d iterations\n",ite + 1,max_ite);
-
-            printf("Residu density = %.4E \n",F.R.rho[ite/freq_ite]);
-            printf("Residu momentum X = %.4E \n",F.R.rhoU[ite/freq_ite]);
-            printf("Residu momentum Y = %.4E \n",F.R.rhoV[ite/freq_ite]);
-            printf("Residu momentum Z = %.4E \n",F.R.rhoW[ite/freq_ite]);
-            printf("Residu energy = %.4E \n",F.R.rhoE[ite/freq_ite]);
-
-            if(turbulence == 1)
-            {
-                printf("Residu turb = %.4E \n\n",F.Turb.res_rhoNut[ite/freq_ite]);
-            }
-            else
-            {
-                printf("\n");
-            }
-
-            printf("Cd = %lf | Cl = %lf \n\n",Cd_val,Cl_val);
-
+            
             calcul_res = false;
         }
           
     }
-
-    printf("Parametres utilises : \n\n");
-
-    if(equation == 0) printf("Equations d'Euler \n");
-    if(equation == 1) printf("Equations de Navier-Stokes \n");
-
-    if(schem_conv == 0) printf("Schema de Roe \n");
-    if(schem_conv == 1) printf("Schema HLLC \n");
-    if(schem_conv == 2) printf("Schema AUSM+-up \n");
-    if(schem_conv == 3) printf("Schema HLLE \n");
-
-    if(limiteur == 0) printf("Aucun limiteur \n");
-    if(limiteur == 1) printf("Limiteur van Albada \n");
-    if(limiteur == 2) printf("Limiteur van Leer \n");
-    if(limiteur == 3) printf("Limiteur Vankatakrishnan \n");
-
-    if(turbulence == 0) printf("Aucun modele de turbulence \n\n");
-    if(turbulence == 1) printf("Spalart-Allmaras \n\n");
 
 }
 

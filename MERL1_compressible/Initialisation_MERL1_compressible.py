@@ -84,8 +84,8 @@ type_front_int = np.ascontiguousarray(np.asarray(type_front, dtype = np.int32))
 
 # Paramètres simulation
 t = np.zeros(1)
-max_ite = 1000
-freq_ite = 100
+max_ite = 10000
+freq_ite = 1000
 CFL_conv = 0.1
 CFL_diff = 0.1
 pctrad = 0.01
@@ -95,6 +95,7 @@ index_conv = np.ones(1, dtype=np.int32)*3 # 0 = Roe, 1 = HLLC, 2 = AUSM+-up, 3 =
 index_limiteur = np.ones(1, dtype=np.int32)*1 # 0 = Aucun (o1), 1 = van Albada (o2), 2 = van Leer (o2), 3 = vankatakrishnan (o2)
 index_turbulence = np.ones(1, dtype=np.int32)*0 # 0 = Aucun, 1 = Spalart-Allmaras
 index_temp = np.ones(1, dtype=np.int32)*0 # 0 = Explicite global, 1 = Explicite local
+post_trait = np.ones(1, dtype=np.int32)*0 # 0 = Sans post-traitement, 1 = Calcul Cl et Cd
 
 # Conditions limites
 Impose_Mach = True
@@ -207,6 +208,7 @@ W_inf = np.array([rho0, rho0 * u0, rho0 * v0, rho0 * w0, rho0 * E0])
 n_inlet = np.array([math.cos(incidence), math.sin(incidence), 0])
 
 max_ite = np.ones(1, dtype = np.int32)*max_ite
+ite0 = np.zeros(1, dtype = np.int32)
 freq_ite = np.ones(1, dtype = np.int32)*freq_ite
 
 psi = np.zeros((nc[0],5))
@@ -238,7 +240,7 @@ field = df.Fields(CFL_tab,W,dW_dt,res_W,P,grad_P,df.pt(p_field,f),Turb,lim_array
 
 Const = df.Constant(df.pt(gamma,f),df.pt(R_gaz,f),df.pt(cp,f),df.pt(cv,f),df.pt(Pr,f),df.pt(Pr_t,f))
 
-dS = df.Data_Simulation(df.pt(t,f),df.pt(max_ite,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i))
+dS = df.Data_Simulation(df.pt(t,f),df.pt(ite0,i),df.pt(max_ite,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i),df.pt(post_trait,i))
 
 print("Début calcul CFD")
 start_time = time.perf_counter()

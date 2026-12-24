@@ -133,22 +133,23 @@ type_front = np.ascontiguousarray(np.asarray(type_front, dtype = np.int32))
 
 # Paramètres simulation
 t = np.zeros(1)
-max_ite = 50000
-freq_ite = 1000
+max_ite = 120000
+freq_ite = 2000
 CFL_conv = 0.1
 CFL_diff = 0.1
 pctrad = 0.01
 
 # Paramètres solveur
 index_equation = np.ones(1, dtype=np.int32)*0 # 0 = Euler, 1 = Navier-Stokes
-index_conv = np.ones(1, dtype=np.int32)*3 # 0 = Roe, 1 = HLLC, 2 = AUSM+-up, 3 = HLLE
+index_conv = np.ones(1, dtype=np.int32)*1 # 0 = Roe, 1 = HLLC, 2 = AUSM+-up, 3 = HLLE
 index_limiteur = np.ones(1, dtype=np.int32)*1 # 0 = Aucun (o1), 1 = van Albada (o2), 2 = van Leer (o2), 3 = vankatakrishnan (o2)
 index_turbulence = np.ones(1, dtype=np.int32)*0 # 0 = Aucun, 1 = Spalart-Allmaras
 index_temp = np.ones(1, dtype=np.int32)*0 # 0 = Explicite global, 1 = Explicite local
+post_trait = np.ones(1, dtype=np.int32)*0 # Aucun post-traitement, 1 = Calcul Cl et Cd
 # Paramètres AMR
-freq_ite_AMR = np.ones(1, dtype=np.int32)*1000
+freq_ite_AMR = np.ones(1, dtype=np.int32)*6000
 detec_min = np.ones(1)*80
-rafin_max = np.ones(1)*3
+rafin_max = np.ones(1)*4
 niv_raffinement = np.zeros(nc[0])
 
 # Conditions limites
@@ -262,6 +263,7 @@ W_inf = np.array([rho0, rho0 * u0, rho0 * v0, rho0 * w0, rho0 * E0])
 n_inlet = np.array([math.cos(incidence), math.sin(incidence), 0])
 
 max_ite = np.ones(1, dtype = np.int32)*max_ite
+ite0 = np.zeros(1, dtype = np.int32)
 freq_ite = np.ones(1, dtype = np.int32)*freq_ite
 
 psi = np.zeros((nc[0],5))
@@ -301,7 +303,7 @@ for k in range(Nb_boucle):
 
     Const = df.Constant(df.pt(gamma,f),df.pt(R_gaz,f),df.pt(cp,f),df.pt(cv,f),df.pt(Pr,f),df.pt(Pr_t,f))
 
-    dS = df.Data_Simulation(df.pt(t,f),df.pt(freq_ite_AMR,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i))
+    dS = df.Data_Simulation(df.pt(t,f),df.pt(ite0,i),df.pt(freq_ite_AMR,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i),df.pt(post_trait,i))
 
     
     lib.solve.argtypes = [CT.POINTER(df.MeshData), CT.POINTER(df.Fields), CT.POINTER(df.Data_Simulation)]
@@ -317,10 +319,12 @@ for k in range(Nb_boucle):
     CFL_conv_tab, CFL_diff_tab, rho, rhoU, rhoV, rhoW, rhoE, rho_dt, rhoU_dt, rhoV_dt, rhoW_dt, rhoE_dt, 
     grad_u, grad_v, grad_w, grad_T, u_field, v_field, w_field, p_field, T_field, rhoNut, rhoNut_dt, grad_nut, lambda_impl, psi, phi_max, phi_min, niv_raffinement)
 
-    
+    ite0[0] += freq_ite_AMR[0]
+    # print(ite0)
 
 # Itérations hors boucle final
-max_ite[0] = Nb_restant
+Nb_restant = np.ones(1, dtype = np.int32) * Nb_restant
+
 Vertex = df.Coo_array(df.pt(x_vertex,f),df.pt(y_vertex,f),df.pt(z_vertex,f))
 Cell = df.Coo_array(df.pt(x_cell,f),df.pt(y_cell,f),df.pt(z_cell,f))
 front = df.front(df.pt(front_tab,f),df.pt(index_L,i),df.pt(index_R,i),df.pt(d_ctc,f))
@@ -343,7 +347,7 @@ field = df.Fields(CFL_tab,W,dW_dt,res_W,P,grad_P,df.pt(p_field,f),Turb,lim_array
 
 Const = df.Constant(df.pt(gamma,f),df.pt(R_gaz,f),df.pt(cp,f),df.pt(cv,f),df.pt(Pr,f),df.pt(Pr_t,f))
 
-dS = df.Data_Simulation(df.pt(t,f),df.pt(max_ite,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i))
+dS = df.Data_Simulation(df.pt(t,f),df.pt(ite0,i),df.pt(Nb_restant,i),df.pt(freq_ite,i),Const,df.pt(index_equation,i),df.pt(index_conv,i),df.pt(index_limiteur,i),df.pt(index_turbulence,i),df.pt(index_temp,i),df.pt(post_trait,i))
 
 lib.solve.argtypes = [CT.POINTER(df.MeshData), CT.POINTER(df.Fields), CT.POINTER(df.Data_Simulation)]
 lib.solve.restype = None
@@ -425,18 +429,18 @@ x_ite = np.zeros(math.floor(max_ite[0]/freq_ite[0]))
 for i in range(math.floor(max_ite[0]/freq_ite[0])):
     x_ite[i] = (i+1)*freq_ite[0]
 
-# fig, ax = plt.subplots()
+fig, ax = plt.subplots()
 
-# ax.plot(x_ite,residu_rho, label="rho")
-# ax.plot(x_ite,residu_rhoU, label="momX")
-# ax.plot(x_ite,residu_rhoV, label="momY")
-# ax.plot(x_ite,residu_rhoW, label="momZ")
-# ax.plot(x_ite,residu_rhoE, label="Energy")
-# ax.plot(x_ite,residu_rhoNut, label="Turbulence")
+ax.plot(x_ite,residu_rho, label="rho")
+ax.plot(x_ite,residu_rhoU, label="momX")
+ax.plot(x_ite,residu_rhoV, label="momY")
+ax.plot(x_ite,residu_rhoW, label="momZ")
+ax.plot(x_ite,residu_rhoE, label="Energy")
+ax.plot(x_ite,residu_rhoNut, label="Turbulence")
 
-# ax.grid()
-# ax.legend()
-# ax.set_yscale("log")
+ax.grid()
+ax.legend()
+ax.set_yscale("log")
 
 affichage_champs(s,connectivite,x_vertex,y_vertex,"Entropie")
 
