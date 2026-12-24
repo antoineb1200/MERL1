@@ -7,7 +7,7 @@ import time
 import matplotlib.cm as cm
 from matplotlib.collections import PolyCollection
 
-import Modification_Maillage_AMR as modif
+import Modification_maillage_AMR as modif
 
 import Def_struct as df
 
@@ -48,12 +48,12 @@ def affichage_champs(W, connectivite, x_vertex, y_vertex,title):
     fig.colorbar(pc, ax=ax)
     ax.set_title(title)
 
-def affichage_maillage(W, connectivite, x_vertex, y_vertex):
+def affichage_maillage(connectivite, x_vertex, y_vertex):
     verts = np.stack((x_vertex[connectivite],y_vertex[connectivite]),axis = -1)
 
     fig, ax = plt.subplots()
-    pc = PolyCollection(verts,
-                        edgecolors="face", linewidths=0.2, antialiased=False)
+    pc = PolyCollection(verts, facecolor = "white",
+                        edgecolors="black", linewidths=0.3)
     ax.add_collection(pc)
     ax.autoscale_view()
     ax.set_aspect("equal")
@@ -418,6 +418,8 @@ with h5py.File("Cas_choc_oblique_15_deg.h5", "w") as f:
 
     f_R.create_dataset("psi", data=psi, dtype="float64")
 
+affichage_maillage(connectivite, x_vertex, y_vertex)
+
 x_ite = np.zeros(math.floor(max_ite[0]/freq_ite[0]))
 
 for i in range(math.floor(max_ite[0]/freq_ite[0])):
@@ -436,12 +438,6 @@ for i in range(math.floor(max_ite[0]/freq_ite[0])):
 # ax.legend()
 # ax.set_yscale("log")
 
-# affichage_champs(rho,connectivite,x_vertex_CGNS,y_vertex_CGNS,"Density")
-# affichage_champs(rhoU,connectivite,x_vertex_CGNS,y_vertex_CGNS,"Mom X")
-# affichage_champs(rhoV,connectivite,x_vertex_CGNS,y_vertex_CGNS,"Mom Y")
-# affichage_champs(rhoE,connectivite,x_vertex_CGNS,y_vertex_CGNS,"Energy")
-# affichage_champs(p_field,connectivite,x_vertex_CGNS,y_vertex_CGNS,"Pressure")
-# affichage_champs(rhoNut,connectivite,x_vertex_CGNS,y_vertex,"Turbulence")
 affichage_champs(s,connectivite,x_vertex,y_vertex,"Entropie")
 
 affichage_champs(rho,connectivite,x_vertex,y_vertex,"rho")
@@ -451,62 +447,6 @@ affichage_champs(T_field,connectivite,x_vertex,y_vertex,"T")
 affichage_champs(p_field,connectivite,x_vertex,y_vertex,"Pressure")
 affichage_champs(np.sqrt(u_field*u_field + v_field*v_field + w_field*w_field),connectivite,x_vertex,y_vertex,"Speed")
 affichage_champs(rhoNut/rho,connectivite,x_vertex,y_vertex,"Turbulence (nut)")
-
-# affichage_champs(phi_max[:,0],connectivite,x_vertex_CGNS,y_vertex_CGNS,"rho")
-# affichage_champs(phi_max[:,1],connectivite,x_vertex_CGNS,y_vertex_CGNS,"u")
-# affichage_champs(phi_max[:,2],connectivite,x_vertex_CGNS,y_vertex_CGNS,"v")
-# affichage_champs(phi_max[:,3],connectivite,x_vertex_CGNS,y_vertex_CGNS,"w")
-# affichage_champs(phi_max[:,4],connectivite,x_vertex_CGNS,y_vertex_CGNS,"T")
-
-# affichage_champs(phi_min[:,0],connectivite,x_vertex_CGNS,y_vertex_CGNS,"rho")
-# affichage_champs(phi_min[:,1],connectivite,x_vertex_CGNS,y_vertex_CGNS,"u")
-# affichage_champs(phi_min[:,2],connectivite,x_vertex_CGNS,y_vertex_CGNS,"v")
-# affichage_champs(phi_min[:,3],connectivite,x_vertex_CGNS,y_vertex_CGNS,"w")
-# affichage_champs(phi_min[:,4],connectivite,x_vertex_CGNS,y_vertex_CGNS,"T")
-
-# fig, ax = plt.subplots()
-
-# ax.plot(x_ite, Cl, label="Cl")
-# ax.plot(x_ite, Cd, label="Cd")
-
-# ax.grid()
-# ax.legend()
-
-# Fx = 0
-# Fy = 0
-
-# Sx = 0
-# Sy = 0
-
-# p_inf = rho0*R_gaz[0]*T0
-# p_dyn = 1/2 * rho0 * U0 * U0
-
-# for i in range(dim_limite[0]):
-#     if type_front_int[i] == 2 or type_front_int[i] == 3 or type_front_int[i] == 4:
-#         n_front = np.array([front_limite[i,1], front_limite[i,2], front_limite[i,3]])
-#         L = front_limite[i,0]
-
-#         Fx += (p_field[int(index_limite[i])] - p_inf)*L*n_front[0]
-#         Fy += (p_field[int(index_limite[i])] - p_inf)*L*n_front[1]
-
-#         Sx += L*n_front[0]
-#         Sy += L*n_front[1]
-
-# Cd = (Fx*math.cos(incidence) + Fy*math.sin(incidence))/p_dyn
-# Cl = (-Fx*math.sin(incidence) + Fy*math.cos(incidence))/p_dyn
-
-# print("Cl = ", Cl," || Cd = ", Cd)
-# print("Sx = ", Sx," || Sy = ", Sy)
-
-# cmpt = 0
-# for i in range(dim_limite[0]):
-#     if type_front_int[i] == 2 or type_front_int[i] == 3 or type_front_int[i] == 4:
-#         scal = u_field[int(index_limite[i])]*front_limite[i,2] - v_field[int(index_limite[i])]*front_limite[i,1]
-
-#         if abs(scal) < 1.E-3:
-#             print(scal)
-#             cmpt += 1
-# print(cmpt)
 
 print("Info maillage : ")
 print("Nombre de cellules = ",nc[0])
