@@ -411,6 +411,9 @@ def Modif_mesh_AMR(grad_rho, limite_AMR, limite_raf, x_vertex, y_vertex, z_verte
         d_ctc[i, 1] = y_cell[index_R[i]] - y_cell[index_L[i]]
         d_ctc[i, 2] = z_cell[index_R[i]] - z_cell[index_L[i]]
 
+    print("Analyse AMR : ")
+    print("Cellule divisé = ", cmpt)
+
     return (grad_rho, limite_AMR, limite_raf, x_vertex, y_vertex, z_vertex , x_cell, y_cell, z_cell, A_cell, connectivite, distance_wall,
             front_tab, index_L, index_R, d_ctc, front_limite, index_limite, type_front, d_limite, nc, nf, nf_lim,
             CFL_conv_tab, CFL_diff_tab, rho, rhoU, rhoV, rhoW, rhoE, rho_dt, rhoU_dt, rhoV_dt, rhoW_dt, rhoE_dt, 
