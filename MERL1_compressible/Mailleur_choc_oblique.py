@@ -47,8 +47,8 @@ L1 = 0.05
 L2 = 0.1
 theta = 15 * math.pi / 180
 
-dx_min = 0.004
-dy_min = 0.004
+dx_min = 0.002
+dy_min = 0.002
 
 plt.figure()
 
@@ -266,7 +266,7 @@ for i in range(dim_x - 1):
     front_limite[i, 2] = - dx_front/L
 
     index_limite[i] = i
-    type_front[i] = "wall adiabatique"
+    type_front[i] = "wall slip"
 
     d_limite[i] = proj_dist_ortho(x_vertex[i + 1,0],y_vertex[i + 1,0], x_vertex[i,0], y_vertex[i,0],x_cell[int(index_limite[i])],y_cell[int(index_limite[i])])
 
@@ -400,7 +400,7 @@ with h5py.File("Maillage_choc_oblique_15_deg.h5", "w") as f:
     m.create_dataset("z_cell", data=z_cell, dtype="float64")
     m.create_dataset("A_cell", data=A_cell, dtype="float64")
     m.create_dataset("connectivite", data=connectivite, dtype="int32")
-    m.create_dataset("d_wall", data=distance_wall, dtype="float64")
+    m.create_dataset("distance_wall", data=distance_wall, dtype="float64")
 
     m.create_dataset("nc", data=nc, dtype="int32")
     m.create_dataset("nf", data=nf, dtype="int32")
@@ -416,6 +416,6 @@ with h5py.File("Maillage_choc_oblique_15_deg.h5", "w") as f:
     # sous-groupe pour les frontières
     f_CL = m.create_group("frontiere_CL")
     f_CL.create_dataset("front_CL", data=front_limite)
-    f_CL.create_dataset("type_front", data=type_front)
+    f_CL.create_dataset("type_front", data=type_front_int)
     f_CL.create_dataset("index_limite", data=index_limite, dtype="int32")
     f_CL.create_dataset("distance_limite", data=d_limite, dtype="float64")
